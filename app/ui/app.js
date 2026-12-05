@@ -146,7 +146,7 @@ async function pollGame() {
   try {
     game = await api("game");
     renderGame();
-    if (game.phase === "running" && !wasRunning && S.settings.close_on_play) window.close();
+    if (game.phase === "running" && !wasRunning && S.settings.on_start === "close") window.close();
     wasRunning = game.phase === "running";
   } catch (e) { /* launcher closed */ }
   setTimeout(pollGame, game.phase === "installing" ? 300 : 2500);
@@ -322,22 +322,72 @@ $("#mem").addEventListener("input", (e) => { $("#memOut").textContent = memLabel
 $("#jvmExtra").addEventListener("input", (e) => save({ extra_jvm_args: e.target.value }));
 
 /* ---------- settings ---------- */
+const THEME_INFO = {
+  fuse: ["#ff4f8b", "#ffb347", "Pink spark into amber"], neon: ["#9b5cff", "#5cf2ff", "Violet into cyan"],
+  frost: ["#7cc8ff", "#e6f6ff", "Ice blue and white"], venom: ["#22d3a6", "#c6f25c", "Teal and lime"], ash: ["#9a8fb0", "#efe9df", "Soft grey and cream"],
+};
 function renderThemes() {
-  const colors = { fuse: ["#ff4f8b", "#ffb347"], neon: ["#9b5cff", "#5cf2ff"], frost: ["#7cc8ff", "#e6f6ff"], venom: ["#22d3a6", "#c6f25c"], ash: ["#9a8fb0", "#efe9df"] };
   const box = $("#themes");
   box.innerHTML = "";
   for (const t of S.themes) {
-    const b = el("button", "swatch");
+    const [a2, a1, desc] = THEME_INFO[t];
+    const b = el("button", "tcard");
+    b.style.setProperty("--a1", a1); b.style.setProperty("--a2", a2);
     b.setAttribute("aria-pressed", String(S.settings.theme === t));
-    const i = el("i");
-    i.style.background = `linear-gradient(135deg,${colors[t][0]},${colors[t][1]})`;
-    b.append(i, t);
+    b.innerHTML = `<div class="tprev"><div class="tside"><i></i><i></i><i></i><i></i></div><div class="tbody"><i></i><i></i><span class="tbtn"></span></div><span class="tspark"></span></div><span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
+    b.append(el("strong", null, t[0].toUpperCase() + t.slice(1)), el("span", null, desc));
     b.addEventListener("click", () => { save({ theme: t }); document.body.dataset.theme = t; renderThemes(); });
     box.appendChild(b);
   }
 }
+
+/* generic settings controls: <input type=checkbox data-set=key> and <select data-set=key> */
+function bindSettings() {
+  $$("[data-set]").forEach((e) => {
+    const k = e.dataset.set;
+    if (e.type === "checkbox") e.checked = !!S.settings[k]; else e.value = S.settings[k];
+    e.addEventListener("change", () => {
+      const v = e.type === "checkbox" ? e.checked : e.value;
+      save({ [k]: v });
+      if (k === "animations") document.body.classList.toggle("calm", !v);
+    });
+  });
+  document.body.classList.toggle("calm", !S.settings.animations);
+}
+
+/* ---------- updates ---------- */
+let updPoll = null;
+function renderUpdate(u) {
+  const pill = $("#updPill");
+  $("#curVer").textContent = u.current;
+  if (u.phase === "available") {
+    pill.hidden = false; pill.classList.remove("busy");
+    $("#updTitle").textContent = `Reze ${u.latest} is ready`;
+    $("#updSub").textContent = "Click to install";
+    $("#updText").textContent = `Version ${u.latest} is ready to install.`;
+  } else if (u.phase === "downloading" || u.phase === "ready") {
+    pill.hidden = false; pill.classList.add("busy");
+    $("#updTitle").textContent = u.phase === "ready" ? "Restarting Reze" : `Downloading ${u.latest}`;
+    $("#updSub").textContent = u.phase === "ready" ? "Reze will open again in a moment" : Math.round((u.progress || 0) * 100) + "%";
+    $("#updBar").style.width = Math.round((u.progress || 0) * 100) + "%";
+  } else {
+    pill.hidden = true;
+    $("#updText").textContent = u.phase === "checking" ? "Checking..." : u.phase === "error" ? u.error : "Reze is up to date.";
+  }
+}
+async function pollUpdate() {
+  const u = await api("update");
+  renderUpdate(u);
+  if (u.phase === "ready") setTimeout(() => window.close(), 1200);
+  if (["checking", "downloading"].includes(u.phase)) { clearTimeout(updPoll); updPoll = setTimeout(pollUpdate, 500); }
+}
+$("#updPill").addEventListener("click", async () => {
+  if ($("#updPill").classList.contains("busy")) return;
+  try { renderUpdate(await api("update/install", {})); pollUpdate(); } catch (e) { toast(e.message); }
+});
+$("#updCheck").addEventListener("click", async () => { $("#updText").textContent = "Checking..."; renderUpdate(await api("update/check", {})); });
+
 $("#fullscreen").addEventListener("change", (e) => save({ fullscreen: e.target.checked }));
-$("#closeOnPlay").addEventListener("change", (e) => save({ close_on_play: e.target.checked }));
 $("#width").addEventListener("change", (e) => save({ width: +e.target.value || 1280 }));
 $("#height").addEventListener("change", (e) => save({ height: +e.target.value || 720 }));
 $("#clientId").addEventListener("input", (e) => save({ ms_client_id: e.target.value.trim() }));
@@ -355,14 +405,15 @@ $("#clientId").addEventListener("input", (e) => save({ ms_client_id: e.target.va
   $("#memOut").textContent = memLabel(s.memory_mb);
   $("#jvmExtra").value = s.extra_jvm_args;
   $("#fullscreen").checked = s.fullscreen;
-  $("#closeOnPlay").checked = s.close_on_play;
   $("#width").value = s.width;
   $("#height").value = s.height;
   $("#clientId").value = s.ms_client_id;
   $("#redir").textContent = S.redirect_uri;
   $("#ver").textContent = `${S.app.name} ${S.app.version}. Game files live in ${S.data_dir}`;
   setVersionText();
-  renderAccount(); renderPresets(); renderThemes(); renderPack(); renderGame(); renderLibrary();
+  $("#ramNote").textContent = `This PC has ${Math.round(S.system_memory_mb / 1024)} GB.`;
+  renderAccount(); renderPresets(); renderThemes(); renderPack(); renderGame(); renderLibrary(); bindSettings();
+  pollUpdate(); setTimeout(pollUpdate, 4000);
   tickClock(); setInterval(tickClock, 60000);
   loadVersions(); pollGame();
   setInterval(() => api("ping", {}).catch(() => {}), 4000);

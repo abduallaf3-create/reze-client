@@ -23,7 +23,12 @@ public final class Modules {
     private Modules() {}
 
     public static final List<Module> ALL = new ArrayList<>();
-    public static final String[] GROUPS = {"All", "HUD", "Visuals", "Utility"};
+    public static final String[] GROUPS = {"HUD", "Visuals", "Utility"};
+    public static final String[] GROUP_DESC = {"What you see on screen", "Light, shake and wobble", "Zoom, sprint and view"};
+    public static final String[] GROUP_ICON = {"hud", "visuals", "utility"};
+
+    /** HUD background opacity, 0..1. */
+    static int hudBg() { return Ui.alpha(0x0E1226, Math.round(255 * Config.num("hudOpacity", 0.62f))); }
 
     static MinecraftClient mc() { return MinecraftClient.getInstance(); }
 
@@ -52,25 +57,27 @@ public final class Modules {
         }
 
         @Override public int width(boolean preview) {
-            String s = full(preview);
-            return s == null ? 0 : Ui.width(s) + 10;
+            String v = value(preview);
+            if (v == null) return 0;
+            String l = label();
+            return 22 + (l == null ? 0 : Ui.widthBold(l) + 4) + Ui.width(v) + 7;
         }
 
-        @Override public int height(boolean preview) { return 16; }
+        @Override public int height(boolean preview) { return 17; }
 
         @Override public void draw(DrawContext c, int x, int y, boolean preview) {
             String v = value(preview);
             if (v == null) return;
             int w = width(preview);
-            Ui.round(c, x, y, w, 16, 2, 0x99101528);
-            c.fill(x, y + 4, x + 1, y + 12, Ui.s2());
+            Ui.round(c, x, y, w, 17, 6, hudBg());
+            Ui.icon(c, icon(), x + 6, y + 4, 10, Ui.s2());
+            int tx = x + 22;
             String l = label();
-            int tx = x + 5;
             if (l != null) {
-                Ui.text(c, l, tx, y + 4, Ui.s2());
-                tx += Ui.width(l + " ");
+                Ui.bold(c, l, tx, y + 5, Ui.s2());
+                tx += Ui.widthBold(l) + 4;
             }
-            Ui.text(c, v, tx, y + 4, Ui.TEXT);
+            Ui.text(c, v, tx, y + 5, Ui.TEXT);
         }
     }
 
@@ -97,12 +104,12 @@ public final class Modules {
         while (!CLICKS_R.isEmpty() && now - CLICKS_R.peekFirst() > 1000) CLICKS_R.pollFirst();
     }
 
-    static final TextHud CPS = new TextHud("cps", "CPS", "Clicks per second, left and right", true, 0.005f, 0.045f) {
+    static final TextHud CPS = new TextHud("cps", "CPS", "Clicks per second, left and right", true, 0.005f, 0.065f) {
         String label() { return "CPS"; }
         String value(boolean p) { return CLICKS_L.size() + " | " + CLICKS_R.size(); }
     };
 
-    static final TextHud PING = new TextHud("ping", "Ping", "Your connection to the server", true, 0.005f, 0.08f) {
+    static final TextHud PING = new TextHud("ping", "Ping", "Your connection to the server", true, 0.005f, 0.12f) {
         String label() { return "Ping"; }
         String value(boolean p) {
             ClientPlayerEntity pl = mc().player;
@@ -112,7 +119,7 @@ public final class Modules {
         }
     };
 
-    static final TextHud COORDS = new TextHud("coords", "Coordinates", "Where you are and which way you face", false, 0.005f, 0.115f) {
+    static final TextHud COORDS = new TextHud("coords", "Coordinates", "Where you are and which way you face", false, 0.005f, 0.175f) {
         String value(boolean p) {
             ClientPlayerEntity pl = mc().player;
             if (pl == null) return p ? "XYZ 120 64 -35  north" : null;
@@ -129,6 +136,23 @@ public final class Modules {
         }
     };
 
+    static final TextHud MEMORY = new TextHud("memory", "Memory", "How much memory the game uses", false, 0.005f, 0.23f) {
+        String label() { return "RAM"; }
+        String value(boolean p) {
+            Runtime r = Runtime.getRuntime();
+            long used = (r.totalMemory() - r.freeMemory()) >> 20, max = r.maxMemory() >> 20;
+            return used + " / " + max + " MB";
+        }
+    };
+
+    static final TextHud SERVER = new TextHud("server", "Server", "The server you are on", false, 0.5f, 0.01f) {
+        String value(boolean p) {
+            net.minecraft.client.network.ServerInfo si = mc().getCurrentServerEntry();
+            if (si == null || si.address == null) return p ? "play.example.net" : null;
+            return si.address;
+        }
+    };
+
     static final Module KEYS = new Module("keys", "Keystrokes", "Keys and clicks on screen", "HUD", true) {
         @Override public boolean isHud() { return true; }
         @Override public float defX() { return 0.005f; }
@@ -136,9 +160,14 @@ public final class Modules {
         @Override public int width(boolean p) { return 62; }
         @Override public int height(boolean p) { return 72; }
 
-        private void key(DrawContext c, int x, int y, int w, int h, String s, boolean down) {
-            Ui.round(c, x, y, w, h, 2, down ? Ui.alpha(Ui.s2(), 0xDD) : 0x99101528);
-            Ui.text(c, s, x + (w - Ui.width(s)) / 2, y + (h - 8) / 2, down ? 0xFF1A1530 : Ui.TEXT);
+        private final float[] glowAnim = new float[7];
+
+        private void key(DrawContext c, int i, int x, int y, int w, int h, String s, boolean down) {
+            glowAnim[i] += ((down ? 1f : 0f) - glowAnim[i]) * 0.35f;
+            float t = glowAnim[i];
+            Ui.round(c, x, y, w, h, 5, Ui.lerp(hudBg(), Ui.alpha(Ui.s2(), 235), t));
+            int tw = Ui.widthBold(s);
+            Ui.bold(c, s, x + (w - tw) / 2, y + (h - 8) / 2 + 1, Ui.lerp(Ui.TEXT, Ui.ON_ACCENT, t));
         }
 
         @Override public void draw(DrawContext c, int x, int y, boolean p) {
@@ -147,14 +176,15 @@ public final class Modules {
             boolean s = o != null && o.backKey.isPressed(), d = o != null && o.rightKey.isPressed();
             boolean j = o != null && o.jumpKey.isPressed();
             boolean l = o != null && o.attackKey.isPressed(), r = o != null && o.useKey.isPressed();
-            key(c, x + 21, y, 20, 20, "W", w);
-            key(c, x, y + 21, 20, 20, "A", a);
-            key(c, x + 21, y + 21, 20, 20, "S", s);
-            key(c, x + 42, y + 21, 20, 20, "D", d);
-            key(c, x, y + 42, 30, 18, CLICKS_L.size() + " LMB", l);
-            key(c, x + 32, y + 42, 30, 18, CLICKS_R.size() + " RMB", r);
-            Ui.round(c, x, y + 62, 62, 10, 2, j ? Ui.alpha(Ui.s2(), 0xDD) : 0x99101528);
-            c.fill(x + 22, y + 66, x + 40, y + 67, j ? 0xFF1A1530 : Ui.TEXT);
+            key(c, 0, x + 21, y, 20, 20, "W", w);
+            key(c, 1, x, y + 21, 20, 20, "A", a);
+            key(c, 2, x + 21, y + 21, 20, 20, "S", s);
+            key(c, 3, x + 42, y + 21, 20, 20, "D", d);
+            key(c, 4, x, y + 42, 30, 18, CLICKS_L.size() + " CPS", l);
+            key(c, 5, x + 32, y + 42, 30, 18, CLICKS_R.size() + " CPS", r);
+            glowAnim[6] += ((j ? 1f : 0f) - glowAnim[6]) * 0.35f;
+            Ui.round(c, x, y + 62, 62, 10, 4, Ui.lerp(hudBg(), Ui.alpha(Ui.s2(), 235), glowAnim[6]));
+            Ui.round(c, x + 22, y + 66, 18, 2, 1, Ui.lerp(Ui.TEXT, Ui.ON_ACCENT, glowAnim[6]));
         }
     };
 
@@ -183,20 +213,22 @@ public final class Modules {
             List<ItemStack> st = stacks();
             if (st.isEmpty() && p) {
                 for (int i = 0; i < 4; i++) {
-                    Ui.round(c, x, y + i * 18, 16, 16, 2, 0x99101528);
-                    Ui.shadow(c, "100%", x + 20, y + i * 18 + 4, Ui.TEXT);
+                    Ui.round(c, x, y + i * 18, 52, 17, 6, hudBg());
+                    Ui.icon(c, "armor", x + 4, y + i * 18 + 3, 11, Ui.s2());
+                    Ui.text(c, "100%", x + 21, y + i * 18 + 5, Ui.TEXT);
                 }
                 return;
             }
             for (int i = 0; i < st.size(); i++) {
                 ItemStack s = st.get(i);
                 int iy = y + i * 18;
-                c.drawItem(s, x, iy);
+                Ui.round(c, x, iy, 52, 17, 6, hudBg());
+                c.drawItem(s, x + 1, iy);
                 c.drawStackOverlay(Ui.font(), s, x, iy);
                 if (s.isDamageable() && s.getMaxDamage() > 0) {
                     int pct = Math.round(100f * (s.getMaxDamage() - s.getDamage()) / s.getMaxDamage());
                     int col = pct > 50 ? Ui.TEXT : pct > 20 ? 0xFFFFD37A : 0xFFFF6B81;
-                    Ui.shadow(c, pct + "%", x + 20, iy + 4, col);
+                    Ui.text(c, pct + "%", x + 21, iy + 5, col);
                 }
             }
         }
@@ -238,20 +270,21 @@ public final class Modules {
 
         @Override public int width(boolean p) {
             int w = 0;
-            for (String[] r : rows(p)) w = Math.max(w, Ui.width(r[0]) + Ui.width(r[1]) + 18);
+            for (String[] r : rows(p)) w = Math.max(w, Ui.width(r[0]) + Ui.widthBold(r[1]) + 34);
             return w;
         }
 
-        @Override public int height(boolean p) { return rows(p).size() * 13; }
+        @Override public int height(boolean p) { return rows(p).size() * 19; }
 
         @Override public void draw(DrawContext c, int x, int y, boolean p) {
             int w = width(p);
             int i = 0;
             for (String[] r : rows(p)) {
-                int ry = y + i * 13;
-                Ui.round(c, x, ry, w, 12, 2, 0x99101528);
-                Ui.text(c, r[0], x + 4, ry + 2, Ui.TEXT);
-                Ui.text(c, r[1], x + w - 4 - Ui.width(r[1]), ry + 2, Ui.s2());
+                int ry = y + i * 19;
+                Ui.round(c, x, ry, w, 17, 6, hudBg());
+                Ui.icon(c, "potions", x + 5, ry + 3, 11, Ui.s2());
+                Ui.text(c, r[0], x + 21, ry + 5, Ui.TEXT);
+                Ui.bold(c, r[1], x + w - 7 - Ui.widthBold(r[1]), ry + 5, Ui.s2());
                 i++;
             }
         }
@@ -310,9 +343,37 @@ public final class Modules {
         }
     };
 
+    /** A module that pins one video option to a value while on, and puts it back when off. */
+    static Module optionModule(String id, String name, String desc, String group, String icon,
+                               java.util.function.Function<GameOptions, SimpleOption<?>> get, Object value) {
+        return new Module(id, name, desc, group, false) {
+            Object before;
+            @Override public String icon() { return icon; }
+            @Override public void tick() {
+                if (!isOn() || mc().options == null) return;
+                SimpleOption<?> o = get.apply(mc().options);
+                if (!value.equals(o.getValue())) {
+                    if (before == null) before = o.getValue();
+                    forceOption(o, value);
+                }
+            }
+            @Override protected void onDisable() {
+                if (mc().options != null && before != null) forceOption(get.apply(mc().options), before);
+                before = null;
+            }
+        };
+    }
+
+    static final Module NO_SHAKE = optionModule("noshake", "No Hurt Shake", "The camera stays still when you get hit", "Visuals",
+            "shake", GameOptions::getDamageTiltStrength, 0.0);
+    static final Module NO_WOBBLE = optionModule("nowobble", "No Wobble", "No screen wobble from nausea or portals", "Visuals",
+            "wobble", GameOptions::getDistortionEffectScale, 0.0);
+    static final Module STEADY_FOV = optionModule("steadyfov", "Steady FOV", "Sprinting and speed don't change your view", "Utility",
+            "fov", GameOptions::getFovEffectScale, 0.0);
+
     static KeyBinding zoomKey;
 
-    static final Module ZOOM = new Module("zoom", "Zoom", "Hold C to zoom in. Change the key in Controls", "Visuals", true) {
+    static final Module ZOOM = new Module("zoom", "Zoom", "Hold C to zoom in. Change the key in Controls", "Utility", true) {
         Integer fovBefore = null;
         boolean smoothBefore;
         float current = 1f;
@@ -348,9 +409,14 @@ public final class Modules {
         ALL.add(POTIONS);
         ALL.add(COORDS);
         ALL.add(CLOCK);
+        ALL.add(MEMORY);
+        ALL.add(SERVER);
         ALL.add(FULLBRIGHT);
         ALL.add(ZOOM);
+        ALL.add(NO_SHAKE);
+        ALL.add(NO_WOBBLE);
         ALL.add(SPRINT);
+        ALL.add(STEADY_FOV);
     }
 
     // ---------------- HUD placement ----------------

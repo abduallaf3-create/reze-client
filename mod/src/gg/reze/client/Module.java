@@ -7,6 +7,10 @@ public abstract class Module {
     public final String id, name, desc, group;
     private final boolean defaultOn;
     public float anim; // 0..1 for the switch animation
+    public float hover; // 0..1 hover animation in the menu
+
+    /** Icon texture name (textures/gui/icons/<name>.png). */
+    public String icon() { return id; }
 
     protected Module(String id, String name, String desc, String group, boolean defaultOn) {
         this.id = id;

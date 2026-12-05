@@ -9,4 +9,5 @@ public class MinecraftClient {
   public int getCurrentFps(){return 0;}
   public net.minecraft.client.network.ClientPlayNetworkHandler getNetworkHandler(){return null;}
   public net.minecraft.client.gui.hud.DebugHud getDebugHud(){return null;}
+  public net.minecraft.client.network.ServerInfo getCurrentServerEntry(){return null;}
 }

@@ -52,6 +52,7 @@ type app struct {
 	scale     float32
 	screen    screen
 	uninstall bool
+	updating  bool // started by the launcher's updater: no questions, reopen Reze when done
 	dir       string
 	desktop   bool
 	wipeData  bool
@@ -281,6 +282,8 @@ func (a *app) draw(p *painter) {
 		title := "Installing"
 		if a.uninstall {
 			title = "Removing"
+		} else if a.updating {
+			title = "Updating Reze"
 		}
 		p.text(title, a.fonts.hero, cText, x, 64, w, 60, alignNear, alignNear, false)
 		p.text(a.status, a.fonts.body, cMute, x, 128, w, 26, alignNear, alignNear, false)
@@ -437,6 +440,13 @@ func (a *app) start() {
 			}
 		} else {
 			err = runInstall(dir, desktop, a.setProgress)
+		}
+		if err == nil && a.updating {
+			time.Sleep(700 * time.Millisecond)
+			cmd := exec.Command(filepath.Join(dir, appName+".exe"))
+			cmd.Dir = dir
+			cmd.Start()
+			pPostMessageW(a.hwnd, 0x0010, 0, 0) // WM_CLOSE
 		}
 		time.Sleep(500 * time.Millisecond)
 		a.mu.Lock()
@@ -651,6 +661,10 @@ func main() {
 		}()
 	} else {
 		A.dir = defaultDir()
+		if len(args) >= 1 && strings.EqualFold(args[0], "/update") {
+			A.updating = true
+			A.desktop = false // keep whatever desktop shortcut the player already has
+		}
 	}
 
 	if pSetDpiCtx(^uintptr(3)) == 0 { // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4
@@ -712,6 +726,11 @@ func main() {
 	A.lastFrame = time.Now()
 	pShowWindow(hwnd, 1)
 	pUpdateWindow(hwnd)
+	if A.updating {
+		A.mu.Lock()
+		A.start()
+		A.mu.Unlock()
+	}
 	pSetTimer(hwnd, 1, 16, 0)
 
 	var m msgT

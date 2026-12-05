@@ -7,7 +7,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-from . import core, devicelogin, game, library, mods, perf
+from . import core, devicelogin, game, library, mods, perf, updater, winsys
 
 UI_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ui")
 LAST_PING = {"t": time.time()}
@@ -82,6 +82,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"versions": game.release_versions()})
         if p == "/api/mods":
             return self._send(200, {"mods": mods.catalog(core.load_settings()["disabled_mods"])})
+        if p == "/api/update":
+            return self._send(200, updater.status())
         if p == "/api/login/status":
             st = devicelogin.status()
             st["account"] = game.account_public()
@@ -124,7 +126,14 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = self._json()
             if p == "/api/settings":
-                return self._send(200, {"settings": core.save_settings(body)})
+                saved = core.save_settings(body)
+                if "start_with_windows" in body:
+                    winsys.set_start_with_windows(bool(body["start_with_windows"]))
+                return self._send(200, {"settings": saved})
+            if p == "/api/update/check":
+                return self._send(200, updater.check())
+            if p == "/api/update/install":
+                return self._send(200, updater.install())
             if p == "/api/play":
                 return self._send(200, {"started": game.play()})
             if p == "/api/stop":
@@ -164,7 +173,10 @@ class Handler(BaseHTTPRequestHandler):
                 s = core.load_settings()
                 target = {"game": core.profile_dir(s["minecraft_version"]),
                           "mods": os.path.join(core.profile_dir(s["minecraft_version"]), "mods"),
-                          "logs": core.LOG_DIR}.get(which, core.DATA_DIR)
+                          "logs": core.LOG_DIR,
+                          "screenshots": os.path.join(core.profile_dir(s["minecraft_version"]), "screenshots"),
+                          "resourcepacks": os.path.join(core.profile_dir(s["minecraft_version"]), "resourcepacks"),
+                          "data": core.DATA_DIR}.get(which, core.DATA_DIR)
                 _open_folder(target)
                 return self._send(200, {"ok": True})
             if p == "/api/ping":

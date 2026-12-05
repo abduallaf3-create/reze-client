@@ -72,9 +72,17 @@ def apply_preset(game_dir, preset):
         f.write("\n".join(lines) + "\n")
 
 
-def jvm_args(memory_mb, extra=""):
+def jvm_args(memory_mb, extra="", gc="g1", cds_file=None):
     mem = max(1024, int(memory_mb))
     young = 30 if mem < 12288 else 40
+    if gc == "zgc":
+        args = [f"-Xms{mem}M", f"-Xmx{mem}M", "-XX:+UseZGC", "-XX:+ZGenerational",
+                "-XX:+AlwaysPreTouch", "-XX:+DisableExplicitGC", "-Dfile.encoding=UTF-8"]
+        if cds_file:
+            args += ["-XX:+AutoCreateSharedArchive", f"-XX:SharedArchiveFile={cds_file}"]
+        if extra.strip():
+            args += extra.split()
+        return args
     args = [
         f"-Xms{mem}M", f"-Xmx{mem}M",
         "-XX:+UnlockExperimentalVMOptions",
@@ -97,6 +105,8 @@ def jvm_args(memory_mb, extra=""):
         "-XX:+AlwaysPreTouch",
         "-Dfile.encoding=UTF-8",
     ]
+    if cds_file:  # "Fast start": Java keeps a ready copy of loaded classes (JDK 19+)
+        args += ["-XX:+AutoCreateSharedArchive", f"-XX:SharedArchiveFile={cds_file}"]
     if extra.strip():
         args += extra.split()
     return args

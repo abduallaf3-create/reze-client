@@ -110,7 +110,8 @@
 
   let last = 0;
   function loop(t) {
-    if (t - last > 50) { draw(t); last = t; } // 20 fps is plenty for drifting clouds
+    const calm = document.body.classList.contains("calm");
+    if (t - last > (calm ? 1000 : 50)) { draw(calm ? 0 : t); last = t; } // 20 fps is plenty for drifting clouds
     if (!still) requestAnimationFrame(loop);
   }
   addEventListener("resize", () => { build(); draw(performance.now()); });

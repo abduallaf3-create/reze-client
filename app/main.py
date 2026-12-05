@@ -11,7 +11,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from reze import core, game, server  # noqa: E402
+from reze import core, game, server, updater  # noqa: E402
 
 URL = f"http://127.0.0.1:{core.PORT}/"
 
@@ -53,6 +53,7 @@ def main():
         open_window()
         return
     server.serve()
+    updater.check_in_background()
     open_window()
     # Keep running while the window is open (it pings every few seconds)
     # or while the game is still running.

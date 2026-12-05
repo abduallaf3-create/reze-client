@@ -24,9 +24,11 @@ var appZip []byte
 //go:embed payload/stub.exe
 var stubExe []byte
 
+// appVersion is set at build time from the VERSION file (-ldflags -X main.appVersion=...).
+var appVersion = "dev"
+
 const (
 	appName    = "Reze Client"
-	appVersion = "1.0.0"
 	pyVersion  = "3.12.10"
 	uninstKey  = `Software\Microsoft\Windows\CurrentVersion\Uninstall\RezeClient`
 )

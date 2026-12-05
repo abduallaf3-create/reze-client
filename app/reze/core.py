@@ -5,7 +5,20 @@ import sys
 import threading
 
 APP_NAME = "Reze Client"
-APP_VERSION = "1.0.0"
+def _read_version():
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for p in (os.path.join(here, "VERSION"), os.path.join(os.path.dirname(here), "VERSION")):
+        try:
+            with open(p, encoding="utf-8") as f:
+                return f.read().strip()
+        except OSError:
+            pass
+    return "0.0.0"
+
+
+APP_VERSION = _read_version()
+UPDATE_REPO = "abduallaf3-create/reze-client"  # GitHub releases are checked for updates
+INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PORT = 47321  # fixed so the Microsoft login redirect URI stays the same
 
 if sys.platform == "win32":
@@ -24,7 +37,15 @@ DEFAULTS = {
     "memory_mb": 4096,
     "theme": "fuse",
     "fps_preset": "balanced",
-    "close_on_play": False,
+    "close_on_play": False,       # kept for older settings files
+    "on_start": "keep",           # keep | close: what the launcher does when the game starts
+    "start_with_windows": False,
+    "fast_gpu": True,
+    "gc": "g1",                   # g1 | zgc
+    "fast_start": True,
+    "high_priority": True,
+    "animations": True,
+    "auto_update": True,
     "join_server": "",
     "fullscreen": False,
     "width": 1280,

@@ -181,7 +181,8 @@ def _run():
         options = {
             "username": acc["name"], "uuid": acc["id"], "token": acc["access_token"],
             "executablePath": java.replace("java.exe", "javaw.exe") if sys.platform == "win32" else java,
-            "jvmArguments": perf.jvm_args(settings["memory_mb"], settings["extra_jvm_args"]),
+            "jvmArguments": perf.jvm_args(settings["memory_mb"], settings["extra_jvm_args"], settings["gc"],
+                                          os.path.join(core.DATA_DIR, "cache", version_id + ".jsa") if settings["fast_start"] else None),
             "launcherName": "RezeClient", "launcherVersion": core.APP_VERSION,
             "gameDirectory": game_dir,
         }
@@ -199,7 +200,15 @@ def _run():
 
         STATE.set(status="Starting the game", progress=1.0)
         log = open(os.path.join(core.LOG_DIR, "latest-game.log"), "w", encoding="utf-8", errors="replace")
-        flags = 0x08000000 if sys.platform == "win32" else 0  # CREATE_NO_WINDOW
+        os.makedirs(os.path.join(core.DATA_DIR, "cache"), exist_ok=True)
+        flags = 0
+        if sys.platform == "win32":
+            flags = 0x08000000  # CREATE_NO_WINDOW
+            if settings["high_priority"]:
+                flags |= 0x00008000  # ABOVE_NORMAL_PRIORITY_CLASS
+            if settings["fast_gpu"]:
+                from . import winsys
+                winsys.prefer_fast_gpu(options["executablePath"])
         proc = subprocess.Popen(cmd, cwd=game_dir, stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
         STATE.set(process=proc, phase="running", status="Playing", started_at=time.time())
     except Exception as e:  # shown to the player as-is

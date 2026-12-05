@@ -31,23 +31,32 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
-        c.fill(0, 0, width, height, 0x600A0E1A);
+        c.fill(0, 0, width, height, 0x5A070915);
         // centre guides
-        c.fill(width / 2, 0, width / 2 + 1, height, 0x30FFFFFF);
-        c.fill(0, height / 2, width, height / 2 + 1, 0x30FFFFFF);
+        c.fill(width / 2, 0, width / 2 + 1, height, 0x22FFFFFF);
+        c.fill(0, height / 2, width, height / 2 + 1, 0x22FFFFFF);
 
         Module hover = dragging != null ? dragging : at(mx, my);
         for (Module m : Modules.ALL) {
             if (!m.isHud() || !m.isOn()) continue;
             int[] p = Modules.place(m, width, height, true);
+            boolean hv = m == hover;
+            Ui.round(c, p[0] - 3, p[1] - 3, p[2] + 6, p[3] + 6, 8, hv ? Ui.alpha(Ui.s1(), 0x55) : 0x22FFFFFF);
             m.draw(c, p[0], p[1], true);
-            Ui.outline(c, p[0] - 2, p[1] - 2, p[2] + 4, p[3] + 4, m == hover ? Ui.s1() : 0x66FFFFFF);
+            if (hv) {
+                int tw = Ui.widthBold(m.name) + 12;
+                int ty = p[1] - 18 < 2 ? p[1] + p[3] + 5 : p[1] - 18;
+                Ui.round(c, p[0], ty, tw, 13, 6, Ui.s2());
+                Ui.bold(c, m.name, p[0] + 6, ty + 3, Ui.ON_ACCENT);
+            }
         }
 
-        String tip = "Drag to move.  Esc to go back.";
-        int tw = Ui.width(tip) + 16;
-        Ui.round(c, (width - tw) / 2, height - 30, tw, 18, 3, Ui.INK);
-        Ui.text(c, tip, (width - tw) / 2 + 8, height - 25, Ui.TEXT);
+        String tip = "Drag to move. Esc to go back.";
+        int tw = Ui.width(tip) + 34;
+        int tx = (width - tw) / 2, ty = height - 34;
+        Ui.panel(c, tx, ty, tw, 22, 11, Ui.alpha(Ui.INK, 0xF0), Ui.alpha(Ui.s1(), 0x60));
+        Ui.icon(c, "move", tx + 9, ty + 6, 10, Ui.s2());
+        Ui.text(c, tip, tx + 24, ty + 7, Ui.TEXT);
     }
 
     @Override

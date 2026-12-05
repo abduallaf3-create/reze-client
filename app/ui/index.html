@@ -25,6 +25,11 @@
     <button class="nav" data-page="perf"><svg viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Performance</button>
 
     <div class="sidefoot">
+      <button class="upd" id="updPill" hidden>
+        <span class="updtop"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><strong id="updTitle">Update ready</strong></span>
+        <em id="updSub">Click to install</em>
+        <i class="updbar"><b id="updBar"></b></i>
+      </button>
       <button class="nav" data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/></svg>Settings</button>
       <button class="who" id="who" data-page="settings">
         <span class="face" id="face">?</span>
@@ -134,17 +139,32 @@
       </div></header>
       <div class="presets" id="presets" role="radiogroup" aria-label="FPS mode"></div>
 
-      <div class="card glass">
-        <div class="row">
-          <div><h3>Memory</h3><p>4 GB suits the Reze pack. More only helps with big shader or texture packs.</p></div>
-          <output id="memOut">4 GB</output>
+      <p class="ghead">Java and memory</p>
+      <div class="rows glass">
+        <div class="rowi">
+          <div><strong>Memory</strong><span>4 GB suits the Reze pack. More doesn't add FPS and can cause longer pauses. <em id="ramNote"></em></span></div>
+          <div class="ctl memctl"><input type="range" id="mem" min="2048" max="16384" step="512"><output id="memOut">4 GB</output></div>
         </div>
-        <input type="range" id="mem" min="2048" max="16384" step="512">
-      </div>
-      <div class="card glass">
-        <h3>Java flags</h3>
-        <p>Reze already starts Java with tuned G1 flags for smooth frame times. Add your own if you need to.</p>
-        <input class="text" id="jvmExtra" placeholder="-XX:+UseStringDeduplication" spellcheck="false">
+        <div class="rowi">
+          <div><strong>Memory cleaner</strong><span>How Java frees memory. G1 is tuned for short pauses; ZGC pauses for under a millisecond but uses a little more memory.</span></div>
+          <div class="ctl"><select class="sel" data-set="gc"><option value="g1">Tuned G1 (recommended)</option><option value="zgc">ZGC</option></select></div>
+        </div>
+        <div class="rowi">
+          <div><strong>Fast start</strong><span>Java keeps a ready copy of the classes it loads, so the game opens faster from the second start on.</span></div>
+          <label class="switch"><input type="checkbox" data-set="fast_start"><b></b></label>
+        </div>
+        <div class="rowi">
+          <div><strong>High priority</strong><span>The game runs above normal priority, so other programs don't take its turn.</span></div>
+          <label class="switch"><input type="checkbox" data-set="high_priority"><b></b></label>
+        </div>
+        <div class="rowi">
+          <div><strong>Use the fast graphics card</strong><span>On laptops with two graphics cards, Windows runs the game on the fast one.</span></div>
+          <label class="switch"><input type="checkbox" data-set="fast_gpu"><b></b></label>
+        </div>
+        <div class="rowi col">
+          <div><strong>Extra Java flags</strong><span>Only if you know you need them.</span></div>
+          <input class="text" id="jvmExtra" placeholder="-XX:+UseStringDeduplication" spellcheck="false">
+        </div>
       </div>
     </section>
 
@@ -168,33 +188,58 @@
         </div>
       </div>
 
-      <div class="card glass">
-        <h3>Theme</h3>
-        <div class="swatches" id="themes"></div>
-      </div>
+      <p class="ghead">Theme</p>
+      <p class="gsub">Changes the launcher and the Right Shift menu together.</p>
+      <div class="themegrid" id="themes"></div>
 
-      <div class="card glass">
-        <h3>Game window</h3>
-        <div class="row wrap">
-          <label class="check"><input type="checkbox" id="fullscreen"> Start in fullscreen</label>
-          <label class="pick small"><span>Width</span><input id="width" type="number" min="640" max="7680"></label>
-          <label class="pick small"><span>Height</span><input id="height" type="number" min="480" max="4320"></label>
+      <p class="ghead">Starting the game</p>
+      <div class="rows glass">
+        <div class="rowi">
+          <div><strong>When the game starts</strong><span>What the launcher does while you play.</span></div>
+          <div class="ctl"><select class="sel" data-set="on_start"><option value="keep">Keep it open</option><option value="close">Close it</option></select></div>
         </div>
-        <label class="check"><input type="checkbox" id="closeOnPlay"> Close the launcher when the game starts</label>
-      </div>
-
-      <div class="card glass">
-        <h3>Microsoft sign-in app</h3>
-        <p>Your Azure app ID, once Mojang has approved it. In the app, turn on "Allow public client flows" (Authentication page). <span hidden id="redir"></span></p>
-        <input class="text" id="clientId" placeholder="00000000-0000-0000-0000-000000000000" spellcheck="false">
-      </div>
-
-      <div class="card glass">
-        <h3>Files</h3>
-        <div class="row wrap">
-          <button class="ghost" data-open="game">Open game folder</button>
-          <button class="ghost" data-open="logs">Open logs</button>
+        <div class="rowi">
+          <div><strong>Start with Windows</strong><span>Reze opens when your PC starts.</span></div>
+          <label class="switch"><input type="checkbox" data-set="start_with_windows"><b></b></label>
         </div>
+        <div class="rowi">
+          <div><strong>Start in fullscreen</strong><span>Otherwise the game opens in a window of this size.</span></div>
+          <div class="ctl winsize"><input class="text tiny" id="width" type="number" min="640" max="7680" aria-label="Width"><span>x</span><input class="text tiny" id="height" type="number" min="480" max="4320" aria-label="Height"><label class="switch"><input type="checkbox" id="fullscreen"><b></b></label></div>
+        </div>
+      </div>
+
+      <p class="ghead">Launcher</p>
+      <div class="rows glass">
+        <div class="rowi">
+          <div><strong>Launcher animations</strong><span>The moving clouds and page fades in this window.</span></div>
+          <label class="switch"><input type="checkbox" data-set="animations"><b></b></label>
+        </div>
+        <div class="rowi">
+          <div><strong>Check for updates</strong><span>Reze looks for a new version each time it opens.</span></div>
+          <label class="switch"><input type="checkbox" data-set="auto_update"><b></b></label>
+        </div>
+        <div class="rowi">
+          <div><strong>Version <span id="curVer"></span></strong><span id="updText">Reze is up to date.</span></div>
+          <div class="ctl"><button class="ghost" id="updCheck">Check now</button></div>
+        </div>
+      </div>
+
+      <p class="ghead">Microsoft sign-in app</p>
+      <div class="rows glass">
+        <div class="rowi col">
+          <div><strong>Azure app ID</strong><span>Once Mojang has approved it. In the app, turn on "Allow public client flows" (Authentication page).<span hidden id="redir"></span></span></div>
+          <input class="text" id="clientId" placeholder="00000000-0000-0000-0000-000000000000" spellcheck="false">
+        </div>
+      </div>
+
+      <p class="ghead">Folders</p>
+      <div class="chips">
+        <button class="ghost" data-open="data"><svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Reze folder</button>
+        <button class="ghost" data-open="game"><svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Game</button>
+        <button class="ghost" data-open="mods"><svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Mods</button>
+        <button class="ghost" data-open="resourcepacks"><svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Resource packs</button>
+        <button class="ghost" data-open="screenshots"><svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Screenshots</button>
+        <button class="ghost" data-open="logs"><svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Logs</button>
       </div>
       <p class="foot" id="ver"></p>
     </section>
