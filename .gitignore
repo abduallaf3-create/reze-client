@@ -1,0 +1,10 @@
+# build output
+/build/
+/dist/
+/setup/payload/
+/mod/build/
+*.syso
+app/mods/*.jar
+__pycache__/
+*.pyc
+.DS_Store

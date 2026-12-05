@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "rezeclient",
+  "version": "1.0.0",
+  "name": "Reze Client",
+  "description": "Reze Client: Right Shift menu, HUD modules and HUD editor.",
+  "authors": ["Reze"],
+  "icon": "assets/rezeclient/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["gg.reze.client.RezeClient"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

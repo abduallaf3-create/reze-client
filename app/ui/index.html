@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reze Client</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="fuse" data-page="home">
+<canvas id="world" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<div class="shell">
+  <nav class="side" aria-label="Main">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="36" height="36">
+      <div><strong>Reze</strong><span>Client</span></div>
+    </div>
+
+    <p class="navhead">Play</p>
+    <button class="nav on" data-page="home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <p class="navhead">Library</p>
+    <button class="nav" data-page="mods"><svg viewBox="0 0 24 24"><path d="M12 3 3.5 7.5 12 12l8.5-4.5z"/><path d="M3.5 12 12 16.5 20.5 12M3.5 16.5 12 21l8.5-4.5"/></svg>Mods</button>
+    <button class="nav" data-page="perf"><svg viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Performance</button>
+
+    <div class="sidefoot">
+      <button class="nav" data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/></svg>Settings</button>
+      <button class="who" id="who" data-page="settings">
+        <span class="face" id="face">?</span>
+        <span class="whotext"><strong id="whoName">Not signed in</strong><em id="whoType">Sign in to play</em></span>
+      </button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- HOME -->
+    <section class="page on" id="page-home">
+      <div class="hero">
+        <p class="eyebrowless" id="clockLine"></p>
+        <h1 id="greet">Ready when you are</h1>
+        <p class="sub">Fabric <span id="heroVer">1.21.11</span> with the Reze menu on Right Shift, Sodium, Iris and <span id="modCount">20+</span> mods.</p>
+
+        <div class="dock glass">
+          <button class="play" id="play" aria-live="polite">
+            <span class="fill" id="fill"></span>
+            <span class="spark" id="spark"><i></i><i></i><i></i></span>
+            <span class="playlabel">
+              <svg viewBox="0 0 24 24" class="tri"><path d="M7 4.5v15l12-7.5z"/></svg>
+              <span><strong id="playLabel">Play</strong><em id="playSub">Fabric 1.21.11</em></span>
+            </span>
+          </button>
+          <label class="pick">
+            <span>Version</span>
+            <select id="version"></select>
+          </label>
+          <label class="pick">
+            <span>Join after start</span>
+            <input id="joinServer" placeholder="Title screen" spellcheck="false">
+          </label>
+        </div>
+        <p class="notice" id="notice" hidden></p>
+      </div>
+
+      <div class="tiles">
+        <button class="tile glass" data-goto="perf">
+          <svg viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>
+          <strong>FPS mode</strong><span id="tileFps">Balanced</span>
+        </button>
+        <button class="tile glass" data-goto="mods" data-tab="browse">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+          <strong>Find mods</strong><span>Search Modrinth</span>
+        </button>
+        <button class="tile glass" data-open="game">
+          <svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+          <strong>Game folder</strong><span>Worlds, packs, screenshots</span>
+        </button>
+        <button class="tile glass" id="repairTile">
+          <svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>
+          <strong>Repair game</strong><span id="repairText">Fetch fresh game files</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- MODS -->
+    <section class="page" id="page-mods">
+      <header class="head">
+        <div>
+          <h2>Mods</h2>
+          <p>For Minecraft <span class="mcv">1.21.11</span>. Changes apply the next time you press Play.</p>
+        </div>
+        <div class="tabs" role="tablist">
+          <button role="tab" class="tab on" data-tab="installed">Installed</button>
+          <button role="tab" class="tab" data-tab="browse">Browse</button>
+          <button role="tab" class="tab" data-tab="pack">Reze pack</button>
+        </div>
+      </header>
+
+      <div class="tabpage on" id="tab-installed">
+        <div class="toolbar">
+          <input class="search" id="libFilter" placeholder="Filter your mods" spellcheck="false">
+          <button class="ghost" data-open="mods">Open mods folder</button>
+        </div>
+        <div class="list glass" id="libList"></div>
+        <p class="empty" id="libEmpty" hidden>No mods yet. Press Play once to add the Reze pack, or find more in Browse.</p>
+      </div>
+
+      <div class="tabpage" id="tab-browse">
+        <div class="toolbar">
+          <input class="search" id="mrQuery" placeholder="Search Fabric mods on Modrinth" spellcheck="false">
+          <select id="mrSort" aria-label="Sort">
+            <option value="relevance">Best match</option>
+            <option value="downloads">Most downloads</option>
+            <option value="updated">Recently updated</option>
+            <option value="newest">Newest</option>
+          </select>
+        </div>
+        <div class="grid" id="mrGrid"></div>
+        <div class="more"><button class="ghost" id="mrMore" hidden>Show more</button></div>
+        <p class="empty" id="mrEmpty" hidden></p>
+      </div>
+
+      <div class="tabpage" id="tab-pack">
+        <p class="lead">The mods Reze adds for you. Switch off any you don't want.</p>
+        <div id="packGroups"></div>
+      </div>
+    </section>
+
+    <!-- PERFORMANCE -->
+    <section class="page" id="page-perf">
+      <header class="head"><div>
+        <h2>Performance</h2>
+        <p>Reze writes these into the game's video settings every time it starts.</p>
+      </div></header>
+      <div class="presets" id="presets" role="radiogroup" aria-label="FPS mode"></div>
+
+      <div class="card glass">
+        <div class="row">
+          <div><h3>Memory</h3><p>4 GB suits the Reze pack. More only helps with big shader or texture packs.</p></div>
+          <output id="memOut">4 GB</output>
+        </div>
+        <input type="range" id="mem" min="2048" max="16384" step="512">
+      </div>
+      <div class="card glass">
+        <h3>Java flags</h3>
+        <p>Reze already starts Java with tuned G1 flags for smooth frame times. Add your own if you need to.</p>
+        <input class="text" id="jvmExtra" placeholder="-XX:+UseStringDeduplication" spellcheck="false">
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings">
+      <header class="head"><div><h2>Settings</h2></div></header>
+
+      <div class="card glass" id="accountCard">
+        <h3>Account</h3>
+        <div id="accIn" hidden>
+          <div class="row"><p id="accLine"></p><button class="ghost" id="logout">Sign out</button></div>
+        </div>
+        <div id="accOut">
+          <div class="row wrap">
+            <button class="solid" id="msLogin"><svg viewBox="0 0 24 24" class="ms"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>Sign in with Microsoft</button>
+            <span class="or">or play offline as</span>
+            <input class="text short" id="offName" placeholder="Player name" maxlength="16" spellcheck="false">
+            <button class="ghost" id="offLogin">Use offline</button>
+          </div>
+          <p class="hint" id="accHint"></p>
+        </div>
+      </div>
+
+      <div class="card glass">
+        <h3>Theme</h3>
+        <div class="swatches" id="themes"></div>
+      </div>
+
+      <div class="card glass">
+        <h3>Game window</h3>
+        <div class="row wrap">
+          <label class="check"><input type="checkbox" id="fullscreen"> Start in fullscreen</label>
+          <label class="pick small"><span>Width</span><input id="width" type="number" min="640" max="7680"></label>
+          <label class="pick small"><span>Height</span><input id="height" type="number" min="480" max="4320"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="closeOnPlay"> Close the launcher when the game starts</label>
+      </div>
+
+      <div class="card glass">
+        <h3>Microsoft sign-in app</h3>
+        <p>Your Azure app ID, once Mojang has approved it. In the app, turn on "Allow public client flows" (Authentication page). <span hidden id="redir"></span></p>
+        <input class="text" id="clientId" placeholder="00000000-0000-0000-0000-000000000000" spellcheck="false">
+      </div>
+
+      <div class="card glass">
+        <h3>Files</h3>
+        <div class="row wrap">
+          <button class="ghost" data-open="game">Open game folder</button>
+          <button class="ghost" data-open="logs">Open logs</button>
+        </div>
+      </div>
+      <p class="foot" id="ver"></p>
+    </section>
+  </main>
+</div>
+<dialog class="modal glass" id="msDialog" aria-labelledby="msTitle">
+  <div class="mhead">
+    <span class="mico"><svg viewBox="0 0 24 24"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg></span>
+    <h3 id="msTitle">Sign in with Microsoft</h3>
+  </div>
+  <p id="msText">Open the page, sign in with the Microsoft account that owns Minecraft, and enter this code:</p>
+  <button class="code" id="msCode" title="Copy the code">--------</button>
+  <p class="small" id="msSmall">The code is copied. Your password never goes through Reze.</p>
+  <div class="mfoot">
+    <button class="ghost" id="msCancel">Cancel</button>
+    <button class="solid" id="msOpen"><svg viewBox="0 0 24 24" class="ext"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open microsoft.com/link</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="world.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
