@@ -26,6 +26,15 @@ CHAINS = {
     "net/minecraft/text/MutableText": ["net/minecraft/text/MutableText", "net/minecraft/text/Text", "net/minecraft/text/StringVisitable"],
     "net/minecraft/text/Text": ["net/minecraft/text/Text", "net/minecraft/text/StringVisitable"],
     "net/minecraft/client/input/KeyInput": ["net/minecraft/client/input/KeyInput", "net/minecraft/client/input/AbstractInput"],
+    "net/minecraft/client/world/ClientWorld": ["net/minecraft/client/world/ClientWorld", "net/minecraft/world/World",
+        "net/minecraft/world/WorldAccess", "net/minecraft/world/WorldView", "net/minecraft/world/BlockView",
+        "net/minecraft/world/HeightLimitView", "net/minecraft/world/BlockRenderView", "net/minecraft/world/EntityView"],
+    "net/minecraft/block/BlockState": ["net/minecraft/block/BlockState", "net/minecraft/block/AbstractBlock$AbstractBlockState"],
+    "net/minecraft/util/math/BlockPos$Mutable": ["net/minecraft/util/math/BlockPos$Mutable", "net/minecraft/util/math/BlockPos"],
+    "net/minecraft/client/texture/NativeImageBackedTexture": ["net/minecraft/client/texture/NativeImageBackedTexture", "net/minecraft/client/texture/AbstractTexture"],
+    "net/minecraft/server/integrated/IntegratedServer": ["net/minecraft/server/integrated/IntegratedServer", "net/minecraft/server/MinecraftServer"],
+    "net/minecraft/entity/player/PlayerEntity": ["net/minecraft/entity/player/PlayerEntity", "net/minecraft/entity/LivingEntity",
+        "net/minecraft/entity/Entity", "net/minecraft/world/entity/UniquelyIdentifiable"],
     "net/minecraft/client/input/CharInput": ["net/minecraft/client/input/CharInput", "net/minecraft/client/input/AbstractInput"],
 }
 

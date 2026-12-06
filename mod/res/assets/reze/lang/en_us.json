@@ -1,5 +1,10 @@
 {
   "key.reze.menu": "Open Reze menu",
   "key.reze.zoom": "Zoom",
-  "key.category.reze.main": "Reze Client"
+  "key.category.reze.main": "Reze Client",
+  "key.reze.waypoint_add": "Add waypoint",
+  "key.reze.waypoints": "Waypoint list",
+  "key.reze.worldmap": "World map",
+  "key.reze.map_zoom_in": "Minimap zoom in",
+  "key.reze.map_zoom_out": "Minimap zoom out"
 }

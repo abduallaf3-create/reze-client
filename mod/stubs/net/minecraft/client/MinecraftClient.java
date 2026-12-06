@@ -10,4 +10,6 @@ public class MinecraftClient {
   public net.minecraft.client.network.ClientPlayNetworkHandler getNetworkHandler(){return null;}
   public net.minecraft.client.gui.hud.DebugHud getDebugHud(){return null;}
   public net.minecraft.client.network.ServerInfo getCurrentServerEntry(){return null;}
+  public net.minecraft.client.texture.TextureManager getTextureManager(){return null;}
+  public net.minecraft.server.integrated.IntegratedServer getServer(){return null;}
 }

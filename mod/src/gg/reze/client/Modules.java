@@ -23,9 +23,25 @@ public final class Modules {
     private Modules() {}
 
     public static final List<Module> ALL = new ArrayList<>();
-    public static final String[] GROUPS = {"HUD", "Visuals", "Utility"};
-    public static final String[] GROUP_DESC = {"What you see on screen", "Light, shake and wobble", "Zoom, sprint and view"};
-    public static final String[] GROUP_ICON = {"hud", "visuals", "utility"};
+    public static final String[] GROUPS = {"HUD", "Map", "Visuals", "Utility"};
+    public static final String[] GROUP_DESC = {"What you see on screen", "Minimap, waypoints, world map", "Light, shake and wobble", "Zoom, sprint and view"};
+    public static final String[] GROUP_ICON = {"hud", "map", "visuals", "utility"};
+
+    /** A switch with no code of its own: other parts of Reze read its setting. */
+    static Module flag(String id, String name, String desc, String group, String icon, boolean on) {
+        return new Module(id, name, desc, group, on) {
+            @Override public String icon() { return icon; }
+        };
+    }
+
+    static final Module MINIMAP = new Minimap();
+    static final Module COMPASS = new MapScreens.Compass();
+    static final Module WAYPOINTS = flag("waypoints", "Waypoints", "Save spots with B, see them all with U", "Map", "pin", true);
+    static final Module DEATHPOINT = flag("deathpoint", "Death Point", "A waypoint where you last died", "Map", "skull", true);
+    static final Module RADAR = flag("radar", "Mob Radar", "Mobs and players on the minimap", "Map", "radar", true);
+    static final Module ANIMALS = flag("animals", "Animals on Radar", "Show passive mobs too, in yellow", "Map", "paw", true);
+    static final Module CAVES = flag("caves", "Cave Mode", "Underground, the map shows the cave you are in", "Map", "cave", true);
+    static final Module WORLDMAP = flag("worldmap", "World Map", "Press M for a big map of the loaded area", "Map", "map", true);
 
     /** HUD background opacity, 0..1. */
     static int hudBg() { return Ui.alpha(0x0E1226, Math.round(255 * Config.num("hudOpacity", 0.62f))); }
@@ -413,6 +429,14 @@ public final class Modules {
         ALL.add(SERVER);
         ALL.add(FULLBRIGHT);
         ALL.add(ZOOM);
+        ALL.add(MINIMAP);
+        ALL.add(COMPASS);
+        ALL.add(WAYPOINTS);
+        ALL.add(DEATHPOINT);
+        ALL.add(RADAR);
+        ALL.add(ANIMALS);
+        ALL.add(CAVES);
+        ALL.add(WORLDMAP);
         ALL.add(NO_SHAKE);
         ALL.add(NO_WOBBLE);
         ALL.add(SPRINT);

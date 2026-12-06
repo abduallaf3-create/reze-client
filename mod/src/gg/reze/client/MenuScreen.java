@@ -150,10 +150,10 @@ public class MenuScreen extends Screen {
     // ---------------- home ----------------
 
     private void drawHome(DrawContext c, int mx, int my, int shift) {
-        String[] names = {"HUD", "Visuals", "Utility", "Settings"};
-        String[] icons = {"hud", "visuals", "utility", "settings"};
-        int gap = 8, cols = 2;
-        int cw = (bodyW - gap) / cols, ch = 52;
+        String[] names = {"HUD", "Map", "Visuals", "Utility", "Settings"};
+        String[] icons = {"hud", "map", "visuals", "utility", "settings"};
+        int gap = 8, cols = bodyW >= 420 ? 3 : 2;
+        int cw = (bodyW - gap * (cols - 1)) / cols, ch = 52;
         for (int i = 0; i < names.length; i++) {
             int x = bodyX + (i % cols) * (cw + gap);
             int y = bodyY + 6 + shift + (i / cols) * (ch + gap);
@@ -168,12 +168,12 @@ public class MenuScreen extends Screen {
             Ui.round(c, x + 12, y + 12, 28, 28, 7, Ui.lerp(Ui.RAISE, Ui.lerp(Ui.RAISE, Ui.s2(), 0.25f), hv));
             Ui.icon(c, icons[i], x + 18, y + 18, 16, Ui.lerp(Ui.TEXT, Ui.s2(), hv));
             Ui.title(c, g, x + 50, y + 13, Ui.TEXT);
-            Ui.text(c, sub, x + 50, y + 29, Ui.MUTE);
+            Ui.text(c, Ui.fit(sub, cw - 70), x + 50, y + 29, Ui.MUTE);
             Ui.icon(c, "chevron", x + cw - 22 + Math.round(2 * hv), y + ch / 2 - 5, 10, Ui.lerp(Ui.DIM, Ui.s2(), hv));
             hit("cat", x, y, cw, ch, g);
         }
-        int ty = bodyY + 6 + shift + 2 * (ch + gap) + 6;
-        Ui.text(c, "Type anywhere to search every module.", bodyX + 2, ty, Ui.DIM);
+        int ty = bodyY + 6 + shift + ((names.length + cols - 1) / cols) * (ch + gap) + 6;
+        Ui.text(c, "Type anywhere to search every module. B adds a waypoint, U lists them, M opens the world map.", bodyX + 2, ty, Ui.DIM);
     }
 
     // ---------------- module cards ----------------
