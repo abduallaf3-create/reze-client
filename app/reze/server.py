@@ -7,7 +7,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-from . import core, devicelogin, game, library, mods, perf, updater, winsys
+from . import content, core, devicelogin, game, library, mods, perf, profiles, updater, winsys
 
 UI_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ui")
 LAST_PING = {"t": time.time()}
@@ -20,6 +20,7 @@ def _state():
     return {
         "app": {"name": core.APP_NAME, "version": core.APP_VERSION},
         "settings": s,
+        "profile": profiles.public(core.active_profile()),
         "account": game.account_public(),
         "game": game.STATE.snapshot(),
         "system_memory_mb": core.total_memory_mb(),
@@ -82,6 +83,28 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"versions": game.release_versions()})
         if p == "/api/mods":
             return self._send(200, {"mods": mods.catalog(core.load_settings()["disabled_mods"])})
+        if p == "/api/profiles":
+            return self._send(200, {"profiles": profiles.all_public(), "icons": profiles.ICONS})
+        if p == "/api/content":
+            from urllib.parse import parse_qs
+            kind = parse_qs(u.query).get("kind", ["resourcepack"])[0]
+            return self._send(200, {"items": content.installed(kind)})
+        if p == "/api/content/search":
+            from urllib.parse import parse_qs
+            q = parse_qs(u.query)
+            try:
+                return self._send(200, content.search(q.get("kind", ["resourcepack"])[0], q.get("q", [""])[0],
+                                                      q.get("offset", ["0"])[0], q.get("sort", ["relevance"])[0]))
+            except Exception as e:
+                return self._send(502, {"error": "Could not reach Modrinth. Check your connection. (" + str(e)[:120] + ")"})
+        if p == "/api/modversions":
+            from urllib.parse import parse_qs
+            try:
+                return self._send(200, content.mod_versions(parse_qs(u.query).get("file", [""])[0]))
+            except Exception as e:
+                return self._send(400, {"error": str(e)})
+        if p == "/api/modpacks/status":
+            return self._send(200, content.modpack_status())
         if p == "/api/update":
             return self._send(200, updater.status())
         if p == "/api/login/status":
@@ -123,6 +146,25 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         p = urlparse(self.path).path
+        if p == "/api/modpacks/import":
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n <= 0 or n > 2 * 1024 ** 3:
+                    raise ValueError("Pick a .mrpack file.")
+                name = os.path.basename(self.headers.get("X-Filename") or "modpack.mrpack")
+                dest = os.path.join(core.DATA_DIR, "cache", name)
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with open(dest, "wb") as f:
+                    left = n
+                    while left > 0:
+                        chunk = self.rfile.read(min(1 << 20, left))
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        left -= len(chunk)
+                return self._send(200, content.import_mrpack(dest))
+            except Exception as e:
+                return self._send(400, {"error": str(e)})
         try:
             body = self._json()
             if p == "/api/settings":
@@ -156,6 +198,33 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/mods/toggle":
                 _toggle_mod(body["slug"], bool(body["on"]))
                 return self._send(200, {"mods": mods.catalog(core.load_settings()["disabled_mods"])})
+            if p == "/api/profiles/select":
+                profiles.select(body["id"])
+                return self._send(200, {"profiles": profiles.all_public(), "settings": core.load_settings()})
+            if p == "/api/profiles/create":
+                pr = profiles.create(body.get("name"), body.get("version") or core.load_settings()["minecraft_version"],
+                                     body.get("pack", True), body.get("reze", True), body.get("icon", "cube"))
+                profiles.select(pr["id"])
+                return self._send(200, {"profiles": profiles.all_public(), "settings": core.load_settings()})
+            if p == "/api/profiles/update":
+                profiles.update(body["id"], body.get("changes", {}))
+                return self._send(200, {"profiles": profiles.all_public(), "settings": core.load_settings()})
+            if p == "/api/profiles/duplicate":
+                profiles.duplicate(body["id"])
+                return self._send(200, {"profiles": profiles.all_public()})
+            if p == "/api/profiles/delete":
+                profiles.delete(body["id"])
+                return self._send(200, {"profiles": profiles.all_public(), "settings": core.load_settings()})
+            if p == "/api/content/toggle":
+                return self._send(200, {"items": content.set_enabled(body["kind"], body["file"], bool(body["on"]))})
+            if p == "/api/content/delete":
+                return self._send(200, {"items": content.delete(body["kind"], body["file"])})
+            if p == "/api/content/install":
+                return self._send(200, {"items": content.install(body["kind"], body["id"])})
+            if p == "/api/modversions/use":
+                return self._send(200, {"mods": content.use_mod_version(body["file"], body["version"])})
+            if p == "/api/modpacks/install":
+                return self._send(200, content.install_modpack(body["id"]))
             if p == "/api/library/toggle":
                 library.set_enabled(body["file"], bool(body["on"]))
                 return self._send(200, {"mods": library.installed()})
@@ -171,11 +240,11 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/open":
                 which = body.get("what")
                 s = core.load_settings()
-                target = {"game": core.profile_dir(s["minecraft_version"]),
-                          "mods": os.path.join(core.profile_dir(s["minecraft_version"]), "mods"),
+                target = {"game": core.game_dir(),
+                          "mods": os.path.join(core.game_dir(), "mods"),
                           "logs": core.LOG_DIR,
-                          "screenshots": os.path.join(core.profile_dir(s["minecraft_version"]), "screenshots"),
-                          "resourcepacks": os.path.join(core.profile_dir(s["minecraft_version"]), "resourcepacks"),
+                          "screenshots": os.path.join(core.game_dir(), "screenshots"),
+                          "resourcepacks": os.path.join(core.game_dir(), "resourcepacks"),
                           "data": core.DATA_DIR}.get(which, core.DATA_DIR)
                 _open_folder(target)
                 return self._send(200, {"ok": True})

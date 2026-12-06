@@ -1,3 +1,15 @@
+## Reze Client 1.3.0
+
+Update by hand once: download Reze-Client-Setup.exe below. Versions 1.1.0 and 1.2.0 had a bug that stopped the update button from working; from 1.3.0 on, updates install from the launcher again.
+
+- Profiles: as many as you like, each with its own Minecraft version, mods, worlds and settings. Pick one on the Home page. Rename, change the icon, duplicate or delete them (deleted ones are kept in a folder so worlds can be rescued).
+- Modpacks: search Fabric modpacks on Modrinth and install one with a click, or import a .mrpack file. Each modpack gets its own profile, and every file is checked against its checksum.
+- Resource packs and Shaders: install them from Modrinth, turn them on or off, or remove them.
+- Mod versions: pick any version of a mod; Reze keeps it until you pick another.
+- More speed: Enhanced Block Entities (chests and signs drawn with the world), ScalableLux, FastQuit, Ksyxis and Fast IP Ping in the Reze pack, plus optional C2ME and Exordium.
+- FPS Mode in the Right Shift menu: Light, Strong or Maximum. Your own settings come back when you turn it off.
+- Fixed: the update button failed with an error.
+
 ## Reze Client 1.2.0
 
 - Minimap: real block colours with height shading, deep water, cave mode underground, a radar for mobs (red), animals (yellow) and players (white), your arrow, and zoom with [ and ].

@@ -26,6 +26,13 @@ CATALOG = [
     ("dynamic-fps", "Dynamic FPS", "Saves power when the game is in the background", "Performance", True),
     ("badoptimizations", "BadOptimizations", "Small render speed-ups", "Performance", True),
     ("krypton", "Krypton", "Faster networking", "Performance", True),
+    ("enhancedblockentities", "Enhanced Block Entities", "Chests, signs and beds drawn with the world: rooms full of chests run much faster", "Performance", True),
+    ("scalablelux", "ScalableLux", "Faster light updates", "Performance", True),
+    ("fastquit", "FastQuit", "Leave a world without waiting for it to save", "Performance", True),
+    ("ksyxis", "Ksyxis", "Worlds load faster", "Performance", True),
+    ("fast-ip-ping", "Fast IP Ping", "The server list loads faster", "Performance", True),
+    ("c2me-fabric", "C2ME", "Faster chunk loading in singleplayer", "Performance", False),
+    ("exordium", "Exordium", "Draws the HUD at a lower rate to save FPS", "Performance", False),
     # Visuals
     ("iris", "Iris Shaders", "Run shader packs", "Visuals", True),
     ("sodium-extra", "Sodium Extra", "More video options: fog, particles, animations", "Visuals", True),
@@ -85,7 +92,8 @@ def _primary_file(version):
     return files[0] if files else None
 
 
-def sync(mc_version, game_dir, disabled, status=print, progress=lambda done, total: None):
+def sync(mc_version, game_dir, disabled, status=print, progress=lambda done, total: None,
+         include_pack=True, include_reze=True):
     """Make the mods folder match the pack. Returns (installed names, skipped names)."""
     mods_dir = os.path.join(game_dir, "mods")
     os.makedirs(mods_dir, exist_ok=True)
@@ -98,7 +106,7 @@ def sync(mc_version, game_dir, disabled, status=print, progress=lambda done, tot
     if lock.get("_mc") != mc_version:
         lock = {"_mc": mc_version}
 
-    queue = list(wanted_slugs(disabled))
+    queue = list(wanted_slugs(disabled)) if include_pack else (["fabric-api"] if include_reze else [])
     names = {s: n for s, n, *_ in CATALOG}
     seen, seen_ids, keep, skipped, installed = set(), set(), {}, [], []
     total = len(queue)
@@ -109,6 +117,11 @@ def sync(mc_version, game_dir, disabled, status=print, progress=lambda done, tot
             continue
         seen.add(project)
         label = names.get(project, "a library mod")
+        if lock.get(project, {}).get("pinned") and os.path.exists(os.path.join(mods_dir, lock[project]["file"])):
+            keep[project] = lock[project]  # the player picked this version: leave it
+            done += 1
+            progress(done, total)
+            continue
         status(f"Checking {label}")
         try:
             version = _pick(_versions(project, mc_version))
@@ -177,7 +190,7 @@ def sync(mc_version, game_dir, disabled, status=print, progress=lambda done, tot
     # Reze's own mod (Right Shift menu, HUD): built for Minecraft 1.21.11
     bundled = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mods", REZE_JAR)
     target = os.path.join(mods_dir, REZE_JAR)
-    if mc_version in REZE_VERSIONS and os.path.exists(bundled):
+    if include_reze and mc_version in REZE_VERSIONS and os.path.exists(bundled):
         status("Adding the Reze menu")
         import shutil
         shutil.copyfile(bundled, target)

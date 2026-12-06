@@ -102,7 +102,9 @@ def install():
     info = status()
     if info.get("phase") != "available":
         raise ValueError("No update to install.")
-    _set(**{k: v for k, v in info.items() if k != "current"}, phase="downloading", progress=0)
+    data = {k: v for k, v in info.items() if k not in ("current", "phase", "progress")}
+    data.update(phase="downloading", progress=0)
+    _set(**data)
     threading.Thread(target=_download_and_run, args=(info,), daemon=True).start()
     return status()
 

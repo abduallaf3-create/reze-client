@@ -150,8 +150,8 @@ public class MenuScreen extends Screen {
     // ---------------- home ----------------
 
     private void drawHome(DrawContext c, int mx, int my, int shift) {
-        String[] names = {"HUD", "Map", "Visuals", "Utility", "Settings"};
-        String[] icons = {"hud", "map", "visuals", "utility", "settings"};
+        String[] names = {"HUD", "Map", "Visuals", "Utility", "Performance", "Settings"};
+        String[] icons = {"hud", "map", "visuals", "utility", "sprint", "settings"};
         int gap = 8, cols = bodyW >= 420 ? 3 : 2;
         int cw = (bodyW - gap * (cols - 1)) / cols, ch = 52;
         for (int i = 0; i < names.length; i++) {

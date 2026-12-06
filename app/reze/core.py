@@ -52,6 +52,8 @@ DEFAULTS = {
     "height": 720,
     "extra_jvm_args": "",
     "disabled_mods": [],
+    "profiles": [],               # [{id, name, version, dir, pack, reze, icon, loader, source, last_played}]
+    "profile": "",                # id of the selected profile
     # Azure app (client) ID used for Microsoft sign-in. Register one at
     # portal.azure.com and add http://localhost:47321/auth/callback as a
     # "Mobile and desktop" redirect URI. New apps also need Minecraft API
@@ -115,10 +117,36 @@ def save_account(acc):
             _write_json(ACCOUNT_FILE, acc)
 
 
-def profile_dir(mc_version):
-    d = os.path.join(PROFILES_DIR, mc_version)
+def profile_dir(name):
+    d = os.path.join(PROFILES_DIR, name)
     os.makedirs(os.path.join(d, "mods"), exist_ok=True)
     return d
+
+
+def profiles():
+    """All profiles, creating the first one ("Reze") from older settings if needed."""
+    s = load_settings()
+    ps = s.get("profiles") or []
+    if not ps:
+        v = s["minecraft_version"]
+        ps = [{"id": "reze", "name": "Reze", "version": v, "dir": v, "pack": True, "reze": True,
+               "icon": "spark", "loader": "", "source": "", "last_played": 0}]
+        save_settings({"profiles": ps, "profile": "reze"})
+    return ps
+
+
+def active_profile():
+    ps = profiles()
+    pid = load_settings().get("profile")
+    for p in ps:
+        if p["id"] == pid:
+            return p
+    return ps[0]
+
+
+def game_dir(profile=None):
+    p = profile or active_profile()
+    return profile_dir(p.get("dir") or p["id"])
 
 
 def total_memory_mb():

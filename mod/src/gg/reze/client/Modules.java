@@ -23,9 +23,13 @@ public final class Modules {
     private Modules() {}
 
     public static final List<Module> ALL = new ArrayList<>();
-    public static final String[] GROUPS = {"HUD", "Map", "Visuals", "Utility"};
-    public static final String[] GROUP_DESC = {"What you see on screen", "Minimap, waypoints, world map", "Light, shake and wobble", "Zoom, sprint and view"};
-    public static final String[] GROUP_ICON = {"hud", "map", "visuals", "utility"};
+    public static final String[] GROUPS = {"HUD", "Map", "Visuals", "Utility", "Performance"};
+    public static final String[] GROUP_DESC = {"What you see on screen", "Minimap, waypoints, world map", "Light, shake and wobble", "Zoom, sprint and view", "FPS Mode levels"};
+    public static final String[] GROUP_ICON = {"hud", "map", "visuals", "utility", "sprint"};
+
+    static final Module FPS_LIGHT = new FpsMode(1, "FPS Mode: Light", "Fast clouds, fewer particles, no entity shadows");
+    static final Module FPS_STRONG = new FpsMode(2, "FPS Mode: Strong", "Also: no clouds, fewest particles, 10 chunks");
+    static final Module FPS_MAX = new FpsMode(3, "FPS Mode: Maximum", "Everything lowest for weak PCs and big fights");
 
     /** A switch with no code of its own: other parts of Reze read its setting. */
     static Module flag(String id, String name, String desc, String group, String icon, boolean on) {
@@ -429,6 +433,9 @@ public final class Modules {
         ALL.add(SERVER);
         ALL.add(FULLBRIGHT);
         ALL.add(ZOOM);
+        ALL.add(FPS_LIGHT);
+        ALL.add(FPS_STRONG);
+        ALL.add(FPS_MAX);
         ALL.add(MINIMAP);
         ALL.add(COMPASS);
         ALL.add(WAYPOINTS);

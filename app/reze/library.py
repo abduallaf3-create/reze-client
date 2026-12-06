@@ -14,7 +14,7 @@ USER_LOCK = ".reze-user-mods.json"
 
 
 def _mods_dir():
-    return os.path.join(core.profile_dir(core.load_settings()["minecraft_version"]), "mods")
+    return os.path.join(core.game_dir(), "mods")
 
 
 def _read(path, fallback):
@@ -81,7 +81,7 @@ def delete(file):
 
 
 def search(query, offset=0, sort="relevance"):
-    mc = core.load_settings()["minecraft_version"]
+    mc = core.active_profile()["version"]
     facets = [["project_type:mod"], ["categories:fabric"], [f"versions:{mc}"]]
     q = {"query": query, "facets": json.dumps(facets), "limit": 20, "offset": int(offset),
          "index": sort if sort in ("relevance", "downloads", "follows", "newest", "updated") else "relevance"}
@@ -105,7 +105,7 @@ def search(query, offset=0, sort="relevance"):
 
 def install(project_id):
     """Install a mod and the mods it needs. Returns names added."""
-    mc = core.load_settings()["minecraft_version"]
+    mc = core.active_profile()["version"]
     d = _mods_dir()
     lock_path = os.path.join(d, USER_LOCK)
     lock = _read(lock_path, {})

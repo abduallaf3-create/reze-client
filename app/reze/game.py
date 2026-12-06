@@ -153,7 +153,7 @@ def _install(mc_version):
     java = _java_for(mc_version)
 
     fabric = mll.mod_loader.get_mod_loader("fabric")
-    loader = fabric.get_latest_loader_version(mc_version)
+    loader = core.active_profile().get("loader") or fabric.get_latest_loader_version(mc_version)
     version_id = fabric.get_installed_version(mc_version, loader)
     if not os.path.exists(os.path.join(core.MC_DIR, "versions", version_id, version_id + ".json")):
         STATE.set(status="Adding Fabric")
@@ -161,10 +161,12 @@ def _install(mc_version):
     STATE.set(progress=0.7)
 
     settings = core.load_settings()
-    game_dir = core.profile_dir(mc_version)
+    profile = core.active_profile()
+    game_dir = core.game_dir()
     _, skipped = mods.sync(mc_version, game_dir, settings["disabled_mods"],
                            status=set_status,
-                           progress=lambda d, t: STATE.set(progress=0.7 + 0.28 * d / max(1, t)))
+                           progress=lambda d, t: STATE.set(progress=0.7 + 0.28 * d / max(1, t)),
+                           include_pack=profile.get("pack", True), include_reze=profile.get("reze", True))
     STATE.set(skipped=skipped)
     return version_id, game_dir, java
 
@@ -172,11 +174,15 @@ def _install(mc_version):
 def _run():
     try:
         settings = core.load_settings()
-        mc_version = settings["minecraft_version"]
+        profile = core.active_profile()
+        mc_version = profile["version"]
         acc = _fresh_account()
         STATE.set(phase="installing", error="", skipped=[])
         version_id, game_dir, java = _install(mc_version)
-        perf.apply_preset(game_dir, settings["fps_preset"])
+        if profile.get("pack", True):  # modpacks keep their own video settings
+            perf.apply_preset(game_dir, settings["fps_preset"])
+        from . import profiles as profiles_mod
+        profiles_mod.update(profile["id"], {"last_played": time.time()})
 
         options = {
             "username": acc["name"], "uuid": acc["id"], "token": acc["access_token"],
@@ -236,11 +242,11 @@ def stop():
 def repair():
     """Delete the downloaded version files so the next Play downloads them again."""
     import shutil
-    mc_version = core.load_settings()["minecraft_version"]
+    mc_version = core.active_profile()["version"]
     for name in os.listdir(os.path.join(core.MC_DIR, "versions")) if os.path.isdir(os.path.join(core.MC_DIR, "versions")) else []:
         if name == mc_version or name.endswith("-" + mc_version):
             shutil.rmtree(os.path.join(core.MC_DIR, "versions", name), ignore_errors=True)
-    lock = os.path.join(core.profile_dir(mc_version), "mods", mods.LOCK_NAME)
+    lock = os.path.join(core.game_dir(), "mods", mods.LOCK_NAME)
     try:
         os.remove(lock)
     except OSError:
