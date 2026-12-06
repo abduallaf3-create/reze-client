@@ -1,10 +1,12 @@
-# Push a tag like v1.2.0 and this builds Reze-Client-Setup.exe and publishes a GitHub release.
-# Every installed Reze checks the latest release and offers the update.
+# Publish a release (or push a tag like v1.2.0) and this builds Reze-Client-Setup.exe
+# and attaches it to the release. Every installed Reze checks the latest release and offers the update.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -43,9 +45,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="CHANGELOG.md"
-          gh release create "${GITHUB_REF_NAME}" dist/Reze-Client-Setup.exe dist/SHA256SUMS \
-            --title "Reze Client ${GITHUB_REF_NAME#v}" --notes-file "$notes"
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" dist/Reze-Client-Setup.exe dist/SHA256SUMS --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/Reze-Client-Setup.exe dist/SHA256SUMS \
+              --title "Reze Client ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+          fi
 
       - uses: actions/upload-artifact@v4
         with:

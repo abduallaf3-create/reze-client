@@ -2,7 +2,7 @@
 
 1. Change the number in `VERSION` (for example `1.2.0`).
 2. Write what changed at the top of `CHANGELOG.md` (the release notes use this file).
-3. Commit, then tag and push:
+3. Commit and push, then either publish a release on GitHub (Releases, Draft a new release, tag `v1.2.0`, paste the changelog, Publish), or tag and push:
 
    ```sh
    git commit -am "Reze 1.2.0"
